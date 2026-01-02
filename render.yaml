@@ -1,0 +1,64 @@
+services:
+  - type: web
+    name: upi-fraud-detector
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn app:app"
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: SECRET_KEY
+        sync: false
+      - key: API_KEY
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: HMAC_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: CASHFREE_WEBHOOK_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://yourdomain.com
+    healthCheckPath: /health
+    autoDeploy: true
+
+  - type: web
+    name: upi-model-server
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "gunicorn model_server:app"
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: MODEL_PATH
+        value: ./models/model.pkl
+      - key: EXPLAINER_PATH
+        value: ./models/explainer_xgboost.pkl
+    healthCheckPath: /health
+    autoDeploy: true
+
+  - type: worker
+    name: upi-celery-worker
+    env: python
+    buildCommand: "pip install -r requirements.txt"
+    startCommand: "celery -A backend.celery_worker worker --loglevel=info"
+    envVars:
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: upi-redis
+          property: connectionString
+      - key: DATABASE_URL
+        fromDatabase:
+          name: upi-postgres
+          property: connectionString
+
+  - type: redis
+    name: upi-redis
+    ipAllowList: []
+
+databases:
+  - name: upi-postgres
+    databaseName: upi_fraud_detection

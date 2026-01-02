@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI Fraud Detector | Artificial Intelligence for Payment Security</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1>UPI Fraud Detector</h1>
+                    <p class="subtitle">ENTERPRISE-GRADE REAL-TIME MONITORING</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="user-info d-none d-md-flex"
+                    style="margin-right: 12px; font-size: 0.8rem; color: var(--text-secondary); align-items: center; gap: 8px;">
+                    <i class="fas fa-circle-user"></i>
+                    <span>{{ session['username'] }}</span>
+                </div>
+                <a href="/profile" class="icon-btn" title="Profile" style="margin-right: 12px;">
+                    <i class="fas fa-user"></i>
+                </a>
+                <a href="/logout" class="icon-btn" title="Logout" style="margin-right: 12px;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+                <div class="vr"></div>
+                <a href="/dashboard" class="nav-link">
+                    <i class="fas fa-chart-line"></i> Admin Dashboard
+                </a>
+                <div class="vr"></div>
+                <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Column: Transaction Form & Batch -->
+            <div class="left-col">
+                <div class="card form-card">
+                    <h2><i class="fas fa-plus-circle"></i> New Transaction</h2>
+                    <form id="transaction-form">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label for="amount">Amount (INR) <i class="fas fa-info-circle tooltip"
+                                        title="Transaction amount in Indian Rupees"></i></label>
+                                <div class="input-wrapper">
+                                    <span class="prefix">₹</span>
+                                    <input type="number" id="amount" name="amount" step="0.01" placeholder="0.00"
+                                        required>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="behavior_score">Anomaly Score <i class="fas fa-info-circle tooltip"
+                                        title="AI behavior score (0.0 to 1.0)"></i></label>
+                                <input type="number" step="0.01" min="0" max="1" id="behavior_score"
+                                    name="behavior_score" placeholder="0.05" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="merchant_id">Merchant ID</label>
+                            <input type="text" id="merchant_id" name="merchant_id" placeholder="M-ID-XXXXX" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="device_id">Device ID Hash</label>
+                            <input type="text" id="device_id" name="device_id" placeholder="DEV-HASH-XXXX" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="time">Transaction timestamp</label>
+                            <input type="datetime-local" id="time" name="time" required>
+                        </div>
+
+                        <button type="submit" class="submit-btn" id="check-btn">
+                            <i class="fas fa-bolt"></i> ANALYZE SECURITY
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card batch-card">
+                    <h3><i class="fas fa-file-csv"></i> Batch Analysis</h3>
+                    <p class="card-desc">Process multiple transactions via CSV upload.</p>
+                    <form id="batch-upload-form">
+                        <div class="file-drop-zone" id="drop-zone">
+                            <input type="file" id="batch_csv_file" name="batch_csv_file" accept=".csv" required>
+                            <div class="drop-zone-content">
+                                <i class="fas fa-cloud-arrow-up"></i>
+                                <span>Click or drag CSV here</span>
+                            </div>
+                        </div>
+                        <button type="submit" class="submit-btn batch-submit-btn" style="background: var(--success);">
+                            <i class="fas fa-microchip"></i> Start Batch Process
+                        </button>
+                    </form>
+
+                    <div id="batch-result-container" class="batch-results animated-fade" style="display: none;">
+                        <div class="stats-grid">
+                            <div class="stat-card">
+                                <span class="stat-label">Processed</span>
+                                <span class="stat-value" id="total-transactions">0</span>
+                            </div>
+                            <div class="stat-card accent-danger">
+                                <span class="stat-label">Intercepted</span>
+                                <span class="stat-value" id="fraud-count">0</span>
+                            </div>
+                            <div class="stat-card accent-success">
+                                <span class="stat-label">Cleared</span>
+                                <span class="stat-value" id="legit-count">0</span>
+                            </div>
+                            <div class="stat-card accent-warning">
+                                <span class="stat-label">Avg Risk</span>
+                                <span class="stat-value" id="avg-fraud-prob">0%</span>
+                            </div>
+                        </div>
+                        <div class="button-group" style="margin-top: 20px;">
+                            <button id="download-results-btn" class="submit-btn-alt">
+                                <i class="fas fa-download"></i> Download Detailed Report
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Result Dashboard -->
+            <div class="right-col">
+                <div class="card result-card">
+                    <div class="card-header-flex">
+                        <h2><i class="fas fa-gauge-high"></i> Analysis Dashboard</h2>
+                        <div class="live-indicator">
+                            <span class="dot"></span> LIVE
+                        </div>
+                    </div>
+
+                    <div id="result-container" class="result-container">
+                        <div class="prediction-box">
+                            <div class="prediction-main">
+                                <span id="prediction-status" class="prediction-status">IDLE</span>
+                                <span id="prediction-probability" class="prediction-probability">--</span>
+                            </div>
+                            <div class="probability-gauge">
+                                <div class="gauge-meter">
+                                    <div class="gauge-fill" id="gauge-fill"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="factors-section">
+                            <h4><i class="fas fa-brain"></i> Decision Explainability (SHAP)</h4>
+                            <div id="factors-container" class="factors-container scroll-fancy">
+                                <div class="factors-placeholder">
+                                    No active analysis to explain
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Heatmap Graph -->
+                        <div class="graph-section">
+                            <h4><i class="fas fa-chart-bar"></i> Risk Distribution</h4>
+                            <div class="chart-container">
+                                <canvas id="heatmap-chart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Live Transactions -->
+                        <div class="streaming-section">
+                            <div class="stream-header">
+                                <h3><i class="fas fa-list-ul"></i> Threat Activity Stream</h3>
+                            </div>
+
+                            <div class="table-responsive">
+                                <table class="table-modern" id="transactions-table">
+                                    <thead>
+                                        <tr>
+                                            <th>TIMESTAMP</th>
+                                            <th>ORIGIN/DEST</th>
+                                            <th>VALUE</th>
+                                            <th>RISK %</th>
+                                            <th>STATUS</th>
+                                            <th>ACTION</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="transactions-body">
+                                        <tr>
+                                            <td colspan="6" class="text-center py-5 text-muted italic">
+                                                <i class="fas fa-circle-notch fa-spin me-2"></i> Initializing global threat
+                                                matrix...
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='main.js') }}"></script>
+</body>
+
+</html>

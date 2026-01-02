@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account Creation | UPSECURE</title>
+    <!-- Fonts -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            margin: 0;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            animation: slideUp 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(40px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .auth-logo {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .auth-logo .logo-icon {
+            margin: 0 auto 16px;
+        }
+
+        .error-msg {
+            background: var(--danger-soft);
+            color: var(--danger);
+            padding: 12px;
+            border-radius: var(--radius-md);
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: 24px;
+            border: 1px solid var(--danger);
+            text-align: center;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 24px;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+
+        .login-link a {
+            color: var(--indigo);
+            text-decoration: none;
+            font-weight: 700;
+        }
+        
+        .toggle-password {
+            position: absolute;
+            right: 12px;
+            cursor: pointer;
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+        }
+        
+        .input-wrapper {
+            position: relative;
+        }
+        
+        .password-strength {
+            margin-top: 8px;
+        }
+        
+        .strength-bar {
+            height: 6px;
+            background: var(--border-color);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        
+        .strength-fill {
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s, background 0.3s;
+        }
+        
+        .strength-text {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        
+        #strength-label {
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="logo-icon">
+                <i class="fas fa-shield-halved"></i>
+            </div>
+            <h1>UPSECURE</h1>
+            <p class="subtitle">ENTERPRISE FRAUD MONITORING</p>
+        </div>
+
+        <div class="card">
+            <h2>Create Account</h2>
+            <p class="card-desc">Join the elite network of security analysts</p>
+
+            {% if error %}
+            <div class="error-msg">
+                <i class="fas fa-exclamation-circle"></i> {{ error }}
+            </div>
+            {% endif %}
+
+            <form id="signup-form" action="/signup" method="POST">
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="full_name" name="full_name" placeholder="John Doe" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="username">Username</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="username" name="username" placeholder="johndoe123" required minlength="3" maxlength="20">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="password" name="password" placeholder="••••••••" required minlength="6">
+                        <span class="toggle-password" onclick="togglePassword('password')">👁️</span>
+                    </div>
+                    <div class="password-strength">
+                        <div class="strength-bar">
+                            <div class="strength-fill" id="strength-fill"></div>
+                        </div>
+                        <div class="strength-text" id="strength-text">Password strength: <span id="strength-label">None</span></div>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="confirm_password">Confirm Password</label>
+                    <div class="input-wrapper">
+                        <input type="password" id="confirm_password" name="confirm_password" placeholder="••••••••" required minlength="6">
+                        <span class="toggle-password" onclick="togglePassword('confirm_password')">👁️</span>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    Create Account <i class="fas fa-user-plus"></i>
+                </button>
+            </form>
+            
+            <script>
+                function togglePassword(fieldId) {
+                    const field = document.getElementById(fieldId);
+                    if (field.type === 'password') {
+                        field.type = 'text';
+                    } else {
+                        field.type = 'password';
+                    }
+                }
+                
+                document.getElementById('signup-form').addEventListener('submit', function(e) {
+                    const password = document.getElementById('password').value;
+                    const confirmPassword = document.getElementById('confirm_password').value;
+                    
+                    // Clear any previous error messages
+                    const existingError = document.querySelector('.error-msg');
+                    if (existingError) existingError.remove();
+                    
+                    if (password !== confirmPassword) {
+                        e.preventDefault();
+                        
+                        // Create error message
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'error-msg';
+                        errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> Passwords do not match!';
+                        
+                        // Insert before the form
+                        document.querySelector('.card').insertBefore(errorDiv, document.querySelector('.card').firstChild);
+                        
+                        return false;
+                    }
+                    
+                    if (password.length < 6) {
+                        e.preventDefault();
+                        
+                        // Create error message
+                        const errorDiv = document.createElement('div');
+                        errorDiv.className = 'error-msg';
+                        errorDiv.innerHTML = '<i class="fas fa-exclamation-circle"></i> Password must be at least 6 characters long!';
+                        
+                        // Insert before the form
+                        document.querySelector('.card').insertBefore(errorDiv, document.querySelector('.card').firstChild);
+                        
+                        return false;
+                    }
+                });
+                
+                // Password strength indicator
+                const passwordInput = document.getElementById('password');
+                const strengthFill = document.getElementById('strength-fill');
+                const strengthLabel = document.getElementById('strength-label');
+                
+                passwordInput.addEventListener('input', function() {
+                    const password = passwordInput.value;
+                    let strength = 0;
+                    let label = 'None';
+                    let color = '#e2e8f0';
+                    
+                    if (password.length > 0) strength += 1;
+                    if (password.length >= 6) strength += 1;
+                    if (/[A-Z]/.test(password)) strength += 1;
+                    if (/[0-9]/.test(password)) strength += 1;
+                    if (/[^A-Za-z0-9]/.test(password)) strength += 1;
+                    
+                    const strengthPercentage = (strength / 5) * 100;
+                    strengthFill.style.width = strengthPercentage + '%';
+                    
+                    if (strength <= 1) {
+                        label = 'Weak';
+                        color = '#ef4444';
+                    } else if (strength <= 2) {
+                        label = 'Fair';
+                        color = '#f59e0b';
+                    } else if (strength <= 3) {
+                        label = 'Good';
+                        color = '#d97706';
+                    } else {
+                        label = 'Strong';
+                        color = '#10b981';
+                    }
+                    
+                    strengthFill.style.backgroundColor = color;
+                    strengthLabel.textContent = label;
+                });
+            </script>
+
+            <div class="login-link">
+                Already have an account? <a href="/login">Sign In</a>
+            </div>
+            <div class="login-link">
+                <a href="/">Back to Home</a>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

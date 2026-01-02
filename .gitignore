@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+
+# IDE
+.vscode/
+.idea/
+
+# Data
+data/
+
+# Models
+models/
+
+# Environment Variables
+.env
+.env.*
+!.env.example

@@ -1,0 +1,135 @@
+version: '3.8'
+
+services:
+  # PostgreSQL database
+  db:
+    image: postgres:13
+    environment:
+      POSTGRES_DB: upi_fraud_detection
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - upi-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis for queue processing
+  redis:
+    image: redis:6-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - upi-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
+  # Flask application
+  app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_ENV=production
+      - USE_POSTGRES=true
+      - DATABASE_URL_PROD=postgresql://postgres:postgres@db:5432/upi_fraud_detection
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - SECRET_KEY=${SECRET_KEY}
+      - API_KEY=${API_KEY}
+      - JWT_SECRET=${JWT_SECRET}
+      - HMAC_SECRET=${HMAC_SECRET}
+      - RAZORPAY_WEBHOOK_SECRET=${RAZORPAY_WEBHOOK_SECRET}
+      - CASHFREE_WEBHOOK_SECRET=${CASHFREE_WEBHOOK_SECRET}
+      - ALLOWED_ORIGINS=${ALLOWED_ORIGINS}
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - upi-network
+    volumes:
+      - ./database.db:/var/lib/upi-fraud-detector/database/database.db
+      - ./models:/var/lib/upi-fraud-detector/models
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Model server
+  model-server:
+    build:
+      context: .
+      dockerfile: Dockerfile.model
+    ports:
+      - "5001:5001"
+    environment:
+      - FLASK_ENV=production
+      - MODEL_PATH=/var/lib/upi-fraud-detector/models/model.pkl
+      - EXPLAINER_PATH=/var/lib/upi-fraud-detector/models/explainer_xgboost.pkl
+    volumes:
+      - ./models:/var/lib/upi-fraud-detector/models
+    networks:
+      - upi-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5001/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # Celery worker
+  worker:
+    build: .
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - USE_POSTGRES=true
+      - DATABASE_URL_PROD=postgresql://postgres:postgres@db:5432/upi_fraud_detection
+      - MODEL_SERVER_URL=http://model-server:5001/score
+      - SECRET_KEY=${SECRET_KEY}
+      - API_KEY=${API_KEY}
+    depends_on:
+      redis:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+      model-server:
+        condition: service_healthy
+    networks:
+      - upi-network
+    volumes:
+      - ./models:/var/lib/upi-fraud-detector/models
+    command: celery -A backend.celery_worker worker --loglevel=info
+
+  # Queue monitor
+  monitor:
+    build: .
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - upi-network
+    command: python backend/queue_monitor.py
+
+volumes:
+  postgres_data:
+
+networks:
+  upi-network:
+    driver: bridge

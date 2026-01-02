@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Profile | UPSECURE</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1>UPI Fraud Detector</h1>
+                    <p class="subtitle">ENTERPRISE-GRADE REAL-TIME MONITORING</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="user-info d-none d-md-flex"
+                    style="margin-right: 12px; font-size: 0.8rem; color: var(--text-secondary); align-items: center; gap: 8px;">
+                    <i class="fas fa-circle-user"></i>
+                    <span>{{ session['username'] }}</span>
+                </div>
+                <a href="/profile" class="icon-btn" title="Profile" style="margin-right: 12px;">
+                    <i class="fas fa-user"></i>
+                </a>
+                <a href="/logout" class="icon-btn" title="Logout" style="margin-right: 12px;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+                <div class="vr"></div>
+                <a href="/" class="nav-link">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <div class="vr"></div>
+                <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Column: Profile Information -->
+            <div class="left-col">
+                <div class="card form-card">
+                    <h2><i class="fas fa-user-circle"></i> Profile Information</h2>
+                    
+                    <div class="form-group">
+                        <label for="full-name">Full Name</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="full-name" value="{{ user.full_name }}" readonly disabled
+                                style="background-color: var(--bg-primary); color: var(--text-secondary);">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="username">Username</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="username" value="{{ user.username }}" readonly disabled
+                                style="background-color: var(--bg-primary); color: var(--text-secondary);">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="created-date">Account Created</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="created-date" 
+                                value="{{ user.created_at.strftime('%B %d, %Y') if user.created_at else 'N/A' }}" 
+                                readonly disabled
+                                style="background-color: var(--bg-primary); color: var(--text-secondary);">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="account-status">Account Status</label>
+                        <div class="input-wrapper">
+                            <input type="text" id="account-status" 
+                                value="{{ 'Active' if user.is_active else 'Inactive' }}" 
+                                readonly disabled
+                                style="background-color: var(--bg-primary); color: var(--text-secondary);">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card batch-card">
+                    <h3><i class="fas fa-lock"></i> Security Settings</h3>
+                    <p class="card-desc">Manage your account security preferences.</p>
+                    
+                    <div class="button-group">
+                        <button class="submit-btn" style="background: var(--warning);">
+                            <i class="fas fa-key"></i> Change Password
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Recent Activity -->
+            <div class="right-col">
+                <div class="card result-card">
+                    <div class="card-header-flex">
+                        <h2><i class="fas fa-history"></i> Recent Activity</h2>
+                        <div class="live-indicator">
+                            <span class="dot"></span> LIVE
+                        </div>
+                    </div>
+
+
+                    
+                    <!-- Security Events -->
+                    <div class="streaming-section">
+                        <div class="stream-header">
+                            <h3><i class="fas fa-shield-alt"></i> Security Events</h3>
+                        </div>
+
+                        <div class="table-responsive">
+                            <table class="table-modern">
+                                <thead>
+                                    <tr>
+                                        <th>DATE</th>
+                                        <th>EVENT</th>
+                                        <th>STATUS</th>
+                                        <th>IP ADDRESS</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><code class="text-secondary" style="font-family: 'JetBrains Mono';">Jan 01, 2024</code></td>
+                                        <td>Login Activity</td>
+                                        <td><span class="badge bg-success">Success</span></td>
+                                        <td>127.0.0.1</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code class="text-secondary" style="font-family: 'JetBrains Mono';">Dec 31, 2023</code></td>
+                                        <td>Profile Update</td>
+                                        <td><span class="badge bg-success">Success</span></td>
+                                        <td>127.0.0.1</td>
+                                    </tr>
+                                    <tr>
+                                        <td><code class="text-secondary" style="font-family: 'JetBrains Mono';">Dec 30, 2023</code></td>
+                                        <td>Login Attempt</td>
+                                        <td><span class="badge bg-danger">Failed</span></td>
+                                        <td>192.168.1.100</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Theme Management
+            const themeToggle = document.getElementById('theme-toggle');
+            const themeIcon = document.querySelector('.theme-icon');
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            themeIcon.textContent = savedTheme === 'dark' ? '☀️' : '🌙';
+
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = document.documentElement.getAttribute('data-theme');
+                const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                document.documentElement.setAttribute('data-theme', newTheme);
+                localStorage.setItem('theme', newTheme);
+                themeIcon.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+            });
+        });
+    </script>
+</body>
+</html>

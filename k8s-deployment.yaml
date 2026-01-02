@@ -1,0 +1,154 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upi-fraud-detector
+  labels:
+    app: upi-fraud-detector
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: upi-fraud-detector
+  template:
+    metadata:
+      labels:
+        app: upi-fraud-detector
+    spec:
+      containers:
+      - name: app
+        image: upi-fraud-detector:latest
+        ports:
+        - containerPort: 5000
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: USE_POSTGRES
+          value: "true"
+        - name: SECRET_KEY
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: secret-key
+        - name: API_KEY
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: api-key
+        - name: JWT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: jwt-secret
+        - name: HMAC_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: hmac-secret
+        - name: RAZORPAY_WEBHOOK_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: razorpay-webhook-secret
+        - name: CASHFREE_WEBHOOK_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: upi-secrets
+              key: cashfree-webhook-secret
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5000
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        volumeMounts:
+        - name: database-storage
+          mountPath: /var/lib/upi-fraud-detector/database
+        - name: model-storage
+          mountPath: /var/lib/upi-fraud-detector/models
+      volumes:
+      - name: database-storage
+        persistentVolumeClaim:
+          claimName: database-pvc
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: upi-fraud-detector-service
+spec:
+  selector:
+    app: upi-fraud-detector
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5000
+  type: LoadBalancer
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upi-model-server
+  labels:
+    app: upi-model-server
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: upi-model-server
+  template:
+    metadata:
+      labels:
+        app: upi-model-server
+    spec:
+      containers:
+      - name: model-server
+        image: upi-model-server:latest
+        ports:
+        - containerPort: 5001
+        env:
+        - name: FLASK_ENV
+          value: "production"
+        - name: MODEL_PATH
+          value: "/var/lib/upi-fraud-detector/models/model.pkl"
+        - name: EXPLAINER_PATH
+          value: "/var/lib/upi-fraud-detector/models/explainer_xgboost.pkl"
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 5001
+          initialDelaySeconds: 60
+          periodSeconds: 30
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 5001
+          initialDelaySeconds: 30
+          periodSeconds: 10
+        volumeMounts:
+        - name: model-storage
+          mountPath: /var/lib/upi-fraud-detector/models
+      volumes:
+      - name: model-storage
+        persistentVolumeClaim:
+          claimName: model-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: upi-model-server-service
+spec:
+  selector:
+    app: upi-model-server
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 5001
+  type: ClusterIP

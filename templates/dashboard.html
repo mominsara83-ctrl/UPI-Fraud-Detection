@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | UPSECURE</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap"
+        rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+</head>
+
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fas fa-shield-halved"></i>
+                </div>
+                <div>
+                    <h1>UPI Fraud Detector</h1>
+                    <p class="subtitle">ENTERPRISE-GRADE REAL-TIME MONITORING</p>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="user-info d-none d-md-flex"
+                    style="margin-right: 12px; font-size: 0.8rem; color: var(--text-secondary); align-items: center; gap: 8px;">
+                    <i class="fas fa-circle-user"></i>
+                    <span>{{ session['username'] }}</span>
+                </div>
+                <a href="/profile" class="icon-btn" title="Profile" style="margin-right: 12px;">
+                    <i class="fas fa-user"></i>
+                </a>
+                <a href="/logout" class="icon-btn" title="Logout" style="margin-right: 12px;">
+                    <i class="fas fa-sign-out-alt"></i>
+                </a>
+                <div class="vr"></div>
+                <a href="/" class="nav-link">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <div class="vr"></div>
+                <button id="theme-toggle" class="theme-toggle" aria-label="Toggle theme">
+                    <span class="theme-icon">🌙</span>
+                </button>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- Left Column: Dashboard Stats & Controls -->
+            <div class="left-col">
+                <div class="card form-card">
+                    <h2><i class="fas fa-chart-line"></i> Dashboard Overview</h2>
+                    
+                    <!-- Stats Grid -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <span class="stat-label">Total Transactions</span>
+                            <span class="stat-value" id="total-transactions">0</span>
+                        </div>
+                        <div class="stat-card accent-danger">
+                            <span class="stat-label">Fraudulent Hits</span>
+                            <span class="stat-value" id="fraud-cases">0</span>
+                        </div>
+                        <div class="stat-card accent-success">
+                            <span class="stat-label">Legitimate</span>
+                            <span class="stat-value" id="legit-count">0</span>
+                        </div>
+                        <div class="stat-card accent-warning">
+                            <span class="stat-label">Risk Rate</span>
+                            <span class="stat-value" id="fraud-rate">0%</span>
+                        </div>
+                    </div>
+                    
+                    <!-- Control Panel -->
+                    <div class="card batch-card">
+                        <h3><i class="fas fa-sliders-h"></i> Control Panel</h3>
+                        <p class="card-desc">System controls and monitoring parameters.</p>
+                        
+                        <div class="form-group">
+                            <label for="merchant-filter">Merchant Identifier</label>
+                            <div class="input-wrapper">
+                                <input type="text" class="panel-input" id="merchant-filter" placeholder="MID_00000">
+                            </div>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="amount-filter">Minimum Volume (INR)</label>
+                            <div class="input-wrapper">
+                                <input type="number" class="panel-input" id="amount-filter" placeholder="0">
+                            </div>
+                        </div>
+                        
+                        <div class="button-group">
+                            <button id="apply-filters" class="submit-btn" style="background: var(--indigo); margin-right: 8px;">
+                                <i class="fas fa-sync"></i> Apply Filters
+                            </button>
+                            <button id="clear-filters" class="submit-btn" style="background: var(--warning);">
+                                <i class="fas fa-undo"></i> Reset
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Charts and Live Feed -->
+            <div class="right-col">
+                <div class="card result-card">
+                    <div class="card-header-flex">
+                        <h2><i class="fas fa-chart-pie"></i> Risk Profile Distribution</h2>
+                        <div class="live-indicator">
+                            <span class="dot"></span> LIVE
+                        </div>
+                    </div>
+
+                    <div class="graph-section">
+                        <div class="chart-container">
+                            <canvas id="fraud-ratio-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="graph-section">
+                        <h4><i class="fas fa-wave-square"></i> Real-time Load Trends</h4>
+                        <div class="chart-container">
+                            <canvas id="fraud-trends-chart"></canvas>
+                        </div>
+                    </div>
+                    
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='dashboard.js') }}"></script>
+</body>
+
+</html>
